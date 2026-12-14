@@ -1,0 +1,346 @@
+/mnt/c/Users/anuj/Desktop/w/devops/projectgithub
+
+cd ~/devops-project
+aws sts get-caller-identity
+
+# Update public IP
+echo "admin_cidr = \"$(curl -4 -fsS https://checkip.amazonaws.com)/32\"" > terraform/terraform.tfvars
+
+# Reset V1
+sed -i 's/Deployment v2/Deployment v1/g' app/index.html
+
+# Terraform provisioning
+terraform -chdir=terraform init
+terraform -chdir=terraform validate
+terraform -chdir=terraform plan
+terraform -chdir=terraform apply
+
+# Generate inventory
+terraform -chdir=terraform output -raw ansible_inventory > ansible/inventory.ini
+cat ansible/inventory.ini
+
+# SSH - verify host fingerprint before accepting
+ssh -i ~/.ssh/devops-project ubuntu@$(terraform -chdir=terraform output -raw public_ip)
+# Exit the remote SSH session before continuing
+
+# Ansible ping
+ansible all -i ansible/inventory.ini -m ping --private-key ~/.ssh/devops-project
+
+# Deploy V1
+ansible-playbook -i ansible/inventory.ini ansible/deploy.yml --private-key ~/.ssh/devops-project
+
+# Open website
+explorer.exe "$(terraform -chdir=terraform output -raw website_url)"
+
+# Ansible idempotency
+ansible-playbook -i ansible/inventory.ini ansible/deploy.yml --private-key ~/.ssh/devops-project
+
+# Terraform no-change plan
+terraform -chdir=terraform plan
+terraform -chdir=terraform output instance_id
+
+# Deploy V2
+sed -i 's/Deployment v1/Deployment v2/g' app/index.html
+ansible-playbook -i ansible/inventory.ini ansible/deploy.yml --private-key ~/.ssh/devops-project
+
+# Verify same EC2
+terraform -chdir=terraform output instance_id
+
+# Cleanup after demonstration
+terraform -chdir=terraform plan -destroy
+terraform -chdir=terraform destroy
+terraform -chdir=terraform state list
+
+
+
+echo "admin_cidr = \"$(curl -4 -fsS https://checkip.amazonaws.com)/32\"" > terraform/terraform.tfvars
+
+cat terraform/terraform.tfvars
+
+for ip check
+curl -4 https://checkip.amazonaws.com
+
+
+You have already completed your Automated Docker Application Deployment on AWS Using Terraform and Ansible project on Linux. Now you can run the same project on Windows 10 using WSL2 without rewriting it.
+
+According to your report, you need Docker, Terraform, Ansible, AWS CLI, Git and SSH. Your previous AWS infrastructure was destroyed successfully. LPU_DevOps_Report_Final(1).pdf
+
+
+I'll assume you are using Ubuntu inside WSL2 and Docker Desktop on Windows.
+1. Check WSL and Docker
+Open Windows CMD:
+wsl -l -v
+
+
+Make sure Ubuntu is using version 2.
+
+Enter WSL:
+wsl
+
+
+Run all remaining commands inside WSL Ubuntu.
+
+Start Docker Desktop and enable:
+
+Settings → Resources → WSL Integration → Ubuntu
+
+Verify Docker:
+docker --version
+docker run --rm hello-world
+
+
+You don't need to install Docker again inside Ubuntu.
+2. Install basic packages
+sudo apt update
+sudo apt install -y curl unzip wget git gnupg openssh-client software-properties-common
+
+
+3. Install AWS CLI v2
+curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o awscliv2.zip
+
+
+unzip awscliv2.zip
+sudo ./aws/install
+
+
+Verify:
+aws --version
+
+
+Clean installation files:
+rm -rf aws awscliv2.zip
+
+
+4. Install Terraform
+Add the HashiCorp GPG key:
+wget -O- https://apt.releases.hashicorp.com/gpg | sudo gpg --dearmor -o /usr/share/keyrings/hashicorp-archive-keyring.gpg
+
+
+Add the repository:
+echo "deb [signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com $(. /etc/os-release && echo "$VERSION_CODENAME") main" | sudo tee /etc/apt/sources.list.d/hashicorp.list
+
+
+Install:
+sudo apt update
+sudo apt install -y terraform
+
+
+Verify:
+terraform --version
+
+
+5. Install Ansible
+sudo apt install -y ansible
+
+
+ansible --version
+
+
+Fix the UTF-8 locale issue you previously encountered:
+export LC_ALL=C.UTF-8
+
+
+Make it permanent:
+echo 'export LC_ALL=C.UTF-8' >> ~/.bashrc
+
+
+6. Configure AWS credentials
+aws configure
+
+
+Enter:
+Field	Value
+AWS Access Key ID	Your access key
+AWS Secret Access Key	Your secret key
+Default region	ap-south-1
+Default output format	json
+
+Verify AWS login:
+aws sts get-caller-identity
+
+
+Your project uses the Mumbai region and the default AWS profile.
+7. Clone your project
+Your GitHub repository is mentioned on page 15 of your report. LPU_DevOps_Report_Final(1).pdf
+
+cd ~
+git clone https://github.com/anuj308/devopsProjectsem7.git
+cd devopsProjectsem7
+
+
+ls -la
+
+
+Keep the project inside the WSL Linux filesystem rather than /mnt/c/ to avoid permission issues.
+
+Expected structure based on your report:
+ devopsProjectsem7/
+
+
+ app/
+
+
+Dockerfile
+
+
+index.html
+
+
+styles.css
+
+
+.dockerignore
+
+
+ terraform/
+
+
+ ansible/
+
+
+ deploy.yml
+
+
+ inventory.ini (generated later)
+
+
+8. Generate SSH key
+mkdir -p ~/.ssh
+chmod 700 ~/.ssh
+
+
+If you haven't already copied your previous SSH key, generate a new one:
+ssh-keygen -t ed25519 -f ~/.ssh/devops-project -N ""
+
+
+chmod 600 ~/.ssh/devops-project
+
+
+Check public key:
+cat ~/.ssh/devops-project.pub
+
+
+9. Test website locally
+Your report uses port 8080 for local testing.
+docker build -t devops-web:v1 ./app
+
+
+docker run -d --name devops-web-local -p 127.0.0.1:8080:80 devops-web:v1
+
+
+docker ps
+curl -I http://localhost:8080
+
+
+Open in your Windows browser:
+
+http://localhost:8080
+
+Expected response: 200 OK.
+10. Deploy infrastructure using Terraform
+First check your current public IP:
+curl -4 https://checkip.amazonaws.com
+
+
+Your previous project restricted SSH access to your public IP. Update the corresponding Terraform variable to your current IP with /32 if necessary.
+
+Inspect your configuration:
+ls -la terraform
+cat terraform/variables.tf
+
+
+Initialize Terraform:
+terraform -chdir=terraform init
+
+
+Validate:
+terraform -chdir=terraform validate
+
+
+Check the existing state:
+terraform -chdir=terraform state list
+
+
+Plan:
+AWS_PROFILE=default terraform -chdir=terraform plan
+
+
+Apply:
+AWS_PROFILE=default terraform -chdir=terraform apply
+
+
+Enter yes after reviewing the plan.
+
+Your previous deployment created 11 resources, including an Ubuntu EC2 t3.micro instance, VPC, subnet and security rules.
+terraform -chdir=terraform output
+
+
+11. Deploy application using Ansible
+Generate the inventory automatically:
+terraform -chdir=terraform output -raw ansible_inventory > ansible/inventory.ini
+
+
+cat ansible/inventory.ini
+
+
+Test connectivity:
+ansible all -i ansible/inventory.ini -m ping --private-key "$HOME/.ssh/devops-project"
+
+
+Deploy:
+LC_ALL=C.UTF-8 ansible-playbook -i ansible/inventory.ini ansible/deploy.yml --private-key "$HOME/.ssh/devops-project"
+
+
+Open the EC2 public IP in your Windows browser.
+12. Demonstrate idempotency
+Run the same command again without editing anything:
+ansible-playbook -i ansible/inventory.ini ansible/deploy.yml --private-key "$HOME/.ssh/devops-project"
+
+
+Expected result:
+PLAY RECAP0
+Changed
+0
+Failed
+0
+Unreachable
+
+
+This demonstrates that Ansible does not unnecessarily modify an already configured server.
+13. Deploy version 2
+Check the current version:
+grep "Deployment v" app/index.html
+
+
+Change v1 to v2:
+sed -i 's/Deployment v1/Deployment v2/g' app/index.html
+
+
+Run Ansible again:
+ansible-playbook -i ansible/inventory.ini ansible/deploy.yml --private-key "$HOME/.ssh/devops-project"
+
+
+Refresh the browser. You should see Deployment v2 on the same EC2 instance without running Terraform again.
+
+14. Cleanup commands (important)
+After your demonstration, delete the AWS infrastructure to avoid unnecessary charges.
+AWS_PROFILE=default terraform -chdir=terraform plan -destroy
+
+
+AWS_PROFILE=default terraform -chdir=terraform destroy
+
+
+Enter yes after reviewing the resources.
+
+Verify:
+terraform -chdir=terraform state list
+
+
+The output should be empty.
+
+Remove the local Docker container and image:
+docker rm -f devops-web-local
+docker rmi devops-web:v1
+
+
+Do not delete Terraform state before destroying the infrastructure.
